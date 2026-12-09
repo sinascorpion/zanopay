@@ -30,9 +30,7 @@ export default function HomePage() {
   const [connecting, setConnecting] = useState(false);
 
   const [merchantName, setMerchantName] = useState("Zano Merch Store");
-  const [address, setAddress] = useState(
-    "ZxD5ao...DemoZanoMerchantAddress9x7K2mPqR8"
-  );
+  const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("25");
   const [assetTicker, setAssetTicker] = useState("ZANO");
   const [memo, setMemo] = useState("Order #1042");
@@ -194,7 +192,7 @@ export default function HomePage() {
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Zx..."
+                  placeholder="Connect Zano Companion or paste Zx... address"
                   className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 font-mono text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
