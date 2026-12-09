@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Check, Copy, ExternalLink, ShieldCheck, Wallet } from "lucide-react";
 import { ZanoPayLogo } from "@/components/ZanoPayLogo";
-import { buildZanoUri, connectZanoCompanion } from "@/lib/zano";
+import { buildZanoUri, sendZanoTransfer } from "@/lib/zano";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
@@ -18,7 +18,8 @@ function CheckoutContent() {
 
   const [copied, setCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
+  const [txHash, setTxHash] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
 
   const zanoUri = useMemo(
     () => buildZanoUri({ address: to, amount, memo }),
@@ -33,16 +34,27 @@ function CheckoutContent() {
   }
 
   async function handleCompanionPay() {
-    setConnecting(true);
+    if (!to) {
+      setStatusMsg("No recipient address provided.");
+      return;
+    }
+    setPaying(true);
     setStatusMsg(null);
-    const res = await connectZanoCompanion();
-    setConnecting(false);
-    if (res.wallet) {
-      setStatusMsg(
-        `Connected (${res.wallet.alias || res.wallet.address.slice(0, 8) + "..."}). Confirm the ${amount} ${asset} transfer in your Zano Companion extension or scan the QR code.`
-      );
+    setTxHash(null);
+
+    const res = await sendZanoTransfer({
+      to,
+      amount,
+      assetTicker: asset,
+      memo,
+    });
+
+    setPaying(false);
+    if (res.txHash) {
+      setTxHash(res.txHash);
+      setStatusMsg("Payment confirmed and broadcast to the Zano network!");
     } else {
-      setStatusMsg(res.error || "Zano Companion not detected. Please scan the QR code with your Zano wallet.");
+      setStatusMsg(res.error || "Could not complete transfer via Zano Companion.");
     }
   }
 
@@ -107,11 +119,11 @@ function CheckoutContent() {
         <div className="space-y-2.5">
           <button
             onClick={handleCompanionPay}
-            disabled={connecting}
+            disabled={paying}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
           >
             <Wallet className="h-4 w-4" />
-            {connecting ? "Connecting Zano Companion..." : "Pay with Zano Companion"}
+            {paying ? "Confirming in Zano Companion..." : "Pay with Zano Companion"}
           </button>
 
           {zanoUri && (
@@ -125,8 +137,19 @@ function CheckoutContent() {
         </div>
 
         {statusMsg && (
-          <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-200">
-            {statusMsg}
+          <div
+            className={`mt-4 rounded-xl border p-3 text-xs ${
+              txHash
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                : "border-sky-500/30 bg-sky-500/10 text-sky-200"
+            }`}
+          >
+            <p>{statusMsg}</p>
+            {txHash && (
+              <p className="mt-1 break-all font-mono text-[11px] text-emerald-300">
+                TX: {txHash}
+              </p>
+            )}
           </div>
         )}
       </div>

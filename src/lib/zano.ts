@@ -86,3 +86,66 @@ export async function connectZanoCompanion(): Promise<{
     };
   }
 }
+
+export async function sendZanoTransfer(params: {
+  to: string;
+  amount: string;
+  assetTicker: string;
+  memo?: string;
+}): Promise<{
+  txHash?: string;
+  error?: string;
+}> {
+  try {
+    const zanoWallet = new ZanoWallet();
+    await zanoWallet.getWallet();
+
+    const asset = ZANO_ASSETS.find((a) => a.ticker === params.assetTicker) || ZANO_ASSETS[0];
+    const walletAny = zanoWallet as unknown as {
+      transfer?: (args: {
+        destination: string;
+        amount: string;
+        assetId?: string;
+        comment?: string;
+      }) => Promise<Record<string, unknown>>;
+    };
+
+    if (typeof walletAny.transfer !== "function") {
+      return {
+        error: "Direct transfer is not supported by this Zano Companion version. Please scan the QR code.",
+      };
+    }
+
+    const txRes = await walletAny.transfer({
+      destination: params.to,
+      amount: params.amount,
+      assetId: asset.assetId,
+      comment: params.memo || undefined,
+    });
+
+    const data =
+      (txRes?.data as Record<string, unknown> | undefined) ||
+      (txRes?.result as Record<string, unknown> | undefined) ||
+      txRes;
+
+    const txHash =
+      (data?.tx_hash as string | undefined) ||
+      (data?.txHash as string | undefined) ||
+      (data?.id as string | undefined);
+
+    if (txHash) {
+      return { txHash: String(txHash) };
+    }
+
+    return {
+      error: "Transfer was cancelled or did not return a transaction hash.",
+    };
+  } catch (err) {
+    if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
+      return { error: "Zano Companion browser extension is not installed." };
+    }
+    return {
+      error: err instanceof Error ? err.message : "Transfer failed or was rejected.",
+    };
+  }
+}
