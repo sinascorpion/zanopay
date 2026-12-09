@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -30,12 +30,49 @@ export default function HomePage() {
   const [connecting, setConnecting] = useState(false);
 
   const [merchantName, setMerchantName] = useState("Zano Merch Store");
-  const [address, setAddress] = useState("");
+  const [addressInput, setAddressInput] = useState("");
+  const [resolvedAddress, setResolvedAddress] = useState("");
+  const [resolvedAlias, setResolvedAlias] = useState<string | null>(null);
+  const [resolving, setResolving] = useState(false);
+
   const [amount, setAmount] = useState("25");
   const [assetTicker, setAssetTicker] = useState("ZANO");
   const [memo, setMemo] = useState("Order #1042");
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const effectiveAddress = resolvedAddress || addressInput;
+
+  useEffect(() => {
+    const q = addressInput.trim();
+    if (!q) {
+      setResolvedAddress("");
+      setResolvedAlias(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setResolving(true);
+      try {
+        const res = await fetch(`/api/zano-alias?q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.address && !q.startsWith("Zx")) {
+            setResolvedAddress(data.address);
+          } else {
+            setResolvedAddress("");
+          }
+          setResolvedAlias(data.alias || null);
+        }
+      } catch {
+        // Ignore network errors during typing
+      } finally {
+        setResolving(false);
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [addressInput]);
 
   const selectedAsset = useMemo(
     () => ZANO_ASSETS.find((a) => a.ticker === assetTicker) || ZANO_ASSETS[0],
@@ -43,19 +80,19 @@ export default function HomePage() {
   );
 
   const zanoUri = useMemo(
-    () => buildZanoUri({ address, amount, memo }),
-    [address, amount, memo]
+    () => buildZanoUri({ address: effectiveAddress, amount, memo }),
+    [effectiveAddress, amount, memo]
   );
 
   const checkoutPath = useMemo(() => {
     const params = new URLSearchParams();
-    if (address) params.set("to", address);
+    if (effectiveAddress) params.set("to", effectiveAddress);
     if (amount) params.set("amount", amount);
     if (assetTicker) params.set("asset", assetTicker);
     if (memo) params.set("memo", memo);
     if (merchantName) params.set("merchant", merchantName);
     return `/pay?${params.toString()}`;
-  }, [address, amount, assetTicker, memo, merchantName]);
+  }, [effectiveAddress, amount, assetTicker, memo, merchantName]);
 
   const origin =
     typeof window !== "undefined" ? window.location.origin : "https://zanopay.vercel.app";
@@ -74,7 +111,10 @@ export default function HomePage() {
     if (result.wallet) {
       setWallet(result.wallet);
       if (result.wallet.address) {
-        setAddress(result.wallet.address);
+        setAddressInput(result.wallet.address);
+      }
+      if (result.wallet.alias) {
+        setResolvedAlias(result.wallet.alias);
       }
     } else {
       setWalletError(result.error || "Could not connect");
@@ -185,16 +225,31 @@ export default function HomePage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Receiving Zano Address
-                </label>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="block text-xs font-medium text-slate-300">
+                    Receiving Zano Address or @Alias
+                  </label>
+                  {resolving && (
+                    <span className="text-[11px] text-sky-400">Resolving...</span>
+                  )}
+                  {!resolving && resolvedAlias && (
+                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                      Alias: @{resolvedAlias}
+                    </span>
+                  )}
+                </div>
                 <input
                   type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Connect Zano Companion or paste Zx... address"
+                  value={addressInput}
+                  onChange={(e) => setAddressInput(e.target.value)}
+                  placeholder="Connect Zano Companion, paste Zx... or @alias"
                   className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 font-mono text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                 />
+                {resolvedAddress && (
+                  <p className="mt-1 break-all font-mono text-[11px] text-sky-300">
+                    Resolved: {resolvedAddress}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
