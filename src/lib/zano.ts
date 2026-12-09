@@ -57,17 +57,23 @@ export async function connectZanoCompanion(): Promise<{
   try {
     const zanoWallet = new ZanoWallet();
     const res = await zanoWallet.getWallet();
-    if (!res.success || !res.data) {
-      return { error: "Connection rejected or no wallet data returned." };
+    const anyRes = res as unknown as Record<string, unknown> | null | undefined;
+    const data =
+      (anyRes?.data as Record<string, unknown> | undefined) ||
+      (anyRes?.result as Record<string, unknown> | undefined) ||
+      anyRes;
+
+    if (data && typeof data.address === "string" && data.address.length > 0) {
+      return {
+        wallet: {
+          address: data.address,
+          alias: data.alias ? String(data.alias) : undefined,
+          balance: data.balance !== undefined ? String(data.balance) : undefined,
+        },
+      };
     }
-    const data = res.data as unknown as Record<string, unknown>;
-    return {
-      wallet: {
-        address: String(data.address || ""),
-        alias: data.alias ? String(data.alias) : undefined,
-        balance: data.balance !== undefined ? String(data.balance) : undefined,
-      },
-    };
+
+    return { error: "Connection rejected or no wallet data returned." };
   } catch (err) {
     if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
       return {
