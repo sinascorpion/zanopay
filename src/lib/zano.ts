@@ -1,0 +1,82 @@
+import { ZanoWallet, ZanoWebError } from "zano_web3/web";
+
+export interface ZanoAsset {
+  ticker: string;
+  name: string;
+  assetId: string;
+  decimals: number;
+  badge: string;
+}
+
+export const ZANO_ASSETS: ZanoAsset[] = [
+  {
+    ticker: "ZANO",
+    name: "Zano Native Coin",
+    assetId: "d6329b5b1f7c0805b5c345f4957554002a2f557845f64d7645dae0e051a6498a",
+    decimals: 12,
+    badge: "Native L1",
+  },
+  {
+    ticker: "fUSD",
+    name: "Freedom Dollar (Confidential Stablecoin)",
+    assetId: "86143388bd056a8f0bab669f78f14873fac8e2dd8d57898cdb725a2d5e2e4f8f",
+    decimals: 4,
+    badge: "Confidential Asset",
+  },
+];
+
+export interface ConnectedWallet {
+  address: string;
+  alias?: string;
+  balance?: string;
+}
+
+export function buildZanoUri(params: {
+  address: string;
+  amount?: string;
+  memo?: string;
+}): string {
+  const cleanAddress = params.address.trim();
+  if (!cleanAddress) return "";
+  const query = new URLSearchParams();
+  if (params.amount && Number(params.amount) > 0) {
+    query.set("amount", params.amount.trim());
+  }
+  if (params.memo && params.memo.trim()) {
+    query.set("comment", params.memo.trim());
+  }
+  const qs = query.toString();
+  return qs ? `zano:${cleanAddress}?${qs}` : `zano:${cleanAddress}`;
+}
+
+export async function connectZanoCompanion(): Promise<{
+  wallet?: ConnectedWallet;
+  error?: string;
+  notInstalled?: boolean;
+}> {
+  try {
+    const zanoWallet = new ZanoWallet();
+    const res = await zanoWallet.getWallet();
+    if (!res.success || !res.data) {
+      return { error: "Connection rejected or no wallet data returned." };
+    }
+    const data = res.data as unknown as Record<string, unknown>;
+    return {
+      wallet: {
+        address: String(data.address || ""),
+        alias: data.alias ? String(data.alias) : undefined,
+        balance: data.balance !== undefined ? String(data.balance) : undefined,
+      },
+    };
+  } catch (err) {
+    if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
+      return {
+        notInstalled: true,
+        error: "Zano Companion browser extension is not installed.",
+      };
+    }
+    return {
+      error: err instanceof Error ? err.message : "Failed to connect to Zano Companion.",
+    };
+  }
+}
