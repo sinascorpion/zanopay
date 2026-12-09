@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  Github,
   Lock,
   QrCode,
   ShieldCheck,
@@ -134,14 +135,26 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070B14]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <ZanoPayLogo />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <a
-              href="https://docs.zano.org"
+              href="https://github.com/sinascorpion/zanopay"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden text-sm text-slate-400 transition hover:text-white sm:inline-flex items-center gap-1"
+              aria-label="ZanoPay GitHub"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
-              Docs <ExternalLink className="h-3.5 w-3.5" />
+              <Github className="h-4 w-4" />
+            </a>
+            <a
+              href="https://x.com/sina_133"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X (Twitter)"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
             </a>
             <button
               onClick={handleConnect}
