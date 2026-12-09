@@ -137,7 +137,7 @@ export default function HomePage() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-400 sm:text-base">
             Generate untraceable payment links, QR codes, and embeddable checkout buttons for your
-            store—powered by <span className="text-slate-200 font-medium">zano_web3</span> and{" "}
+            store, powered by <span className="text-slate-200 font-medium">zano_web3</span> and{" "}
             <span className="text-slate-200 font-medium">Zano Companion</span>.
           </p>
 
@@ -211,7 +211,7 @@ export default function HomePage() {
                   >
                     {ZANO_ASSETS.map((asset) => (
                       <option key={asset.ticker} value={asset.ticker}>
-                        {asset.ticker} — {asset.badge}
+                        {asset.ticker} ({asset.badge})
                       </option>
                     ))}
                   </select>
@@ -364,7 +364,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-        ZanoPay — Open-Source Ecosystem Contribution for{" "}
+        ZanoPay | Open-Source Ecosystem Contribution for{" "}
         <a
           href="https://zano.org"
           target="_blank"

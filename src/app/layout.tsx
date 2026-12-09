@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ZanoPay — Private Merchant Payments & Invoices for Zano",
+  title: "ZanoPay | Private Merchant Payments & Invoices for Zano",
   description:
     "Accept ZANO and Confidential Assets (fUSD) with zero-knowledge privacy. Generate payment links, QR codes, and embeddable merchant widgets powered by Zano Companion.",
 };
